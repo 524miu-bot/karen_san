@@ -13,6 +13,9 @@ const PLANS = {
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 const PDF_TYPE = "application/pdf";
 const MAX_BYTES = 8 * 1024 * 1024;
+// 貼り付けた文章（LINE・メールなど）。data は UTF-8 の base64
+const TEXT_TYPE = "text/plain";
+const MAX_TEXT_CHARS = 20000;
 
 // 読み取り結果の形（構造化出力で、この形の JSON だけを返させる）
 const EVENTS_SCHEMA = {
@@ -47,7 +50,8 @@ const EVENTS_SCHEMA = {
 /** Claude への指示。today は端末の日付（年が書かれていない表のため）。 */
 function buildPrompt({today, hint}) {
   return [
-    "この画像（または PDF）は、学校のプリント・習い事の予定表・勤務表などの予定表です。",
+    "この画像・PDF・文章は、学校のプリント・習い事の予定表・勤務表、",
+    "または LINE やメールで届いたお知らせなど、予定が書かれたものです。",
     "カレンダーに登録する予定を読み取って、決められた JSON の形で返してください。",
     "",
     "決まり:",
@@ -81,6 +85,15 @@ function fileBlock({mimeType, data}) {
   }
   if (IMAGE_TYPES.includes(mimeType)) {
     return {type: "image", source: {type: "base64", media_type: mimeType, data}};
+  }
+  if (mimeType === TEXT_TYPE) {
+    const text = Buffer.from(data, "base64").toString("utf8").trim();
+    if (!text) throw new Error("文章がありません");
+    if (text.length > MAX_TEXT_CHARS) throw new Error("文章が長すぎます");
+    return {
+      type: "text",
+      text: ["貼り付けられた文章（ここから）", text, "（ここまで）"].join("\n"),
+    };
   }
   throw new Error("写真か PDF を選んでください");
 }

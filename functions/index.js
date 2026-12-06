@@ -242,14 +242,20 @@ exports.oshiDotsRefresh = onCall(
 //   firebase functions:secrets:set ASC_IAP_KEY      … .p8 ファイルの中身
 //   firebase functions:secrets:set ASC_IAP_KEY_ID   … キー ID
 //   firebase functions:secrets:set ASC_ISSUER_ID    … 発行者 ID
-const ASC_IAP_KEY = defineSecret("ASC_IAP_KEY");
-const ASC_IAP_KEY_ID = defineSecret("ASC_IAP_KEY_ID");
-const ASC_ISSUER_ID = defineSecret("ASC_ISSUER_ID");
-const APPLE_SECRETS = [ASC_IAP_KEY, ASC_IAP_KEY_ID, ASC_ISSUER_ID];
+// 鍵を入れるまでは、鍵の要る関数をデプロイしない（鍵がないとデプロイ全体が止まるため）。
+// 鍵を入れたら functions/.env に APP_STORE_READY=true を書いてデプロイする。
+const APP_STORE_READY = process.env.APP_STORE_READY === "true";
+const ASC_IAP_KEY = APP_STORE_READY ? defineSecret("ASC_IAP_KEY") : null;
+const ASC_IAP_KEY_ID = APP_STORE_READY ? defineSecret("ASC_IAP_KEY_ID") : null;
+const ASC_ISSUER_ID = APP_STORE_READY ? defineSecret("ASC_ISSUER_ID") : null;
+const APPLE_SECRETS = APP_STORE_READY ?
+  [ASC_IAP_KEY, ASC_IAP_KEY_ID, ASC_ISSUER_ID] : [];
 const appStore = require("./app_store");
 const {onRequest} = require("firebase-functions/v2/https");
 const {Timestamp} = require("firebase-admin/firestore");
 const toTimestamp = (ms) => Timestamp.fromMillis(ms);
+
+const appleExports = {};
 
 function appleJwt() {
   return appStore.makeJwt({
@@ -277,7 +283,7 @@ exports.premiumStatus = onCall({region: "asia-northeast1"}, async (request) => {
 });
 
 // アプリで買った（または「購入を復元」した）あとに呼ぶ。Apple に確かめてから有料版にする
-exports.verifyPurchase = onCall(
+appleExports.verifyPurchase = onCall(
     {region: "asia-northeast1", secrets: APPLE_SECRETS},
     async (request) => {
       const uid = requireUid(request);
@@ -305,7 +311,7 @@ exports.verifyPurchase = onCall(
 
 // Apple からのお知らせ（更新・解約・返金など）。App Store Connect の
 // 「App Store サーバ通知」にこの URL を入れる。中身は信じず、Apple に確かめ直す
-exports.appStoreNotifications = onRequest(
+appleExports.appStoreNotifications = onRequest(
     {region: "asia-northeast1", secrets: APPLE_SECRETS},
     async (req, res) => {
       if (req.method !== "POST") {
@@ -340,7 +346,7 @@ exports.appStoreNotifications = onRequest(
 
 // 毎朝 5 時（日本時間）：期限が近い・切れたばかりの人を Apple に確かめ直す
 // （お知らせが届かなかったときの備え）
-exports.appStoreDaily = onSchedule(
+appleExports.appStoreDaily = onSchedule(
     {
       schedule: "0 5 * * *",
       timeZone: "Asia/Tokyo",
@@ -367,3 +373,5 @@ exports.appStoreDaily = onSchedule(
       logger.info("有料版を確かめ直しました", {candidates: snap.size, updated: n});
     },
 );
+
+if (APP_STORE_READY) Object.assign(exports, appleExports);

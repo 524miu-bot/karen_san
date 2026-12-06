@@ -401,9 +401,9 @@
   "googleMaps": "Google Maps",
   "appleMaps": "Apple Maps",
   "bulkTitle": "Add events in bulk",
-  "bulkHelp": "Paste events, one per line, in the format below. Check them, choose the category and whose events they are, then add them all at once.",
-  "bulkHint": "2026-11-01 09:00-12:00 | Practice | Gym | Notes\n2026-11-14 all day | Tournament | School",
-  "bulkRead": "Check events",
+  "bulkHelp": "Paste a message from LINE, email or a school notice as it is. Tap \"Read\" and AI turns it into events (uses 1 AI read). You can check them before adding.\nLines written like \"2026-11-01 09:00-12:00 | Practice | Gym\" are read without using AI.",
+  "bulkHint": "Example:\nPractice schedule for November.\nSun 3rd 9am-12pm at the gym\nSat 14th no practice (sports day)\nBring a water bottle!",
+  "bulkRead": "Read",
   "bulkNothing": "No events found.",
   "bulkBadLines": "Could not read line {lines}. Check the date and time format.",
   "@bulkBadLines": {

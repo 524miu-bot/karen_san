@@ -816,14 +816,14 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get bulkHelp =>
-      '下の形で、1 行に 1 件ずつ予定を貼り付けてください。内容を確認して、種類と「誰の予定か」を選んでから、まとめて登録します。';
+      'LINE やメール、学校のお知らせの文章を、そのまま貼り付けてください。「読み取る」を押すと AI が予定にします（AI の回数を 1 回使います）。登録する前に内容を確認できます。\n「2026-11-01 09:00-12:00 | 練習 | 体育館」の形で書いた分は、回数を使わずに読みます。';
 
   @override
   String get bulkHint =>
-      '2026-11-01 09:00-12:00 | 練習 | 市民体育館 | 水筒を持っていく\n2026-11-14 終日 | 運動会 | 小学校';
+      '例：\n11月の練習のお知らせです。\n3日(日) 9時〜12時 市民体育館\n14日(土) 運動会のため休み\n水筒を忘れずに！';
 
   @override
-  String get bulkRead => '内容を確認する';
+  String get bulkRead => '読み取る';
 
   @override
   String get bulkNothing => '予定が見つかりませんでした。';

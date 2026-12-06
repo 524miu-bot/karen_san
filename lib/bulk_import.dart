@@ -334,7 +334,7 @@ class _BulkImportPageState extends State<BulkImportPage> {
         'mimeType': mime,
         'data': base64Encode(bytes),
         'today': DateFormat('yyyy-MM-dd').format(DateTime.now()),
-        'hint': _hint.text.trim(),
+        'hint': mime == 'text/plain' ? '' : _hint.text.trim(),
         'precise': _precise,
       });
       final drafts = draftsFromAi(res.data['events'] as List? ?? const []);
@@ -344,7 +344,7 @@ class _BulkImportPageState extends State<BulkImportPage> {
         if (quota is Map) _quota = AiQuota.fromMap(quota);
         _busy = false;
         _drafts = drafts;
-        _fromAi = true;
+        _fromAi = mime != 'text/plain';
         _lastImportId = null;
         _selected = {for (var i = 0; i < drafts.length; i++) i};
         _errors = [];
@@ -396,9 +396,18 @@ class _BulkImportPageState extends State<BulkImportPage> {
     ];
   }
 
+  /// 貼り付けた文章を読む。決まった形で書いてあれば AI を使わずに読み、
+  /// そうでなければ（LINE やメールの文章など）AI に読んでもらう。
   void _read() {
     final errors = <int>[];
     final drafts = parseBulkEvents(_text.text, errors: errors);
+    final formatted = drafts.isNotEmpty && errors.isEmpty;
+    if (!formatted && _text.text.trim().isNotEmpty && _canRead) {
+      FocusScope.of(context).unfocus();
+      _picked = null;
+      _readWithAi(utf8.encode(_text.text.trim()), 'text/plain');
+      return;
+    }
     setState(() {
       _drafts = drafts;
       _fromAi = false;
@@ -746,6 +755,11 @@ class _BulkImportPageState extends State<BulkImportPage> {
                   icon: const Icon(Icons.fact_check_outlined),
                   label: Text(l10n.bulkRead),
                 ),
+                if (drafts == null && _busy) ...[
+                  const SizedBox(height: 8),
+                  const LinearProgressIndicator(),
+                  if (_status != null) Text(_status!),
+                ],
                 if (_errors.isNotEmpty) ...[
                   const SizedBox(height: 8),
                   Text(

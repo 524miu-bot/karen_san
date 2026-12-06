@@ -838,14 +838,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bulkHelp =>
-      'Paste events, one per line, in the format below. Check them, choose the category and whose events they are, then add them all at once.';
+      'Paste a message from LINE, email or a school notice as it is. Tap \"Read\" and AI turns it into events (uses 1 AI read). You can check them before adding.\nLines written like \"2026-11-01 09:00-12:00 | Practice | Gym\" are read without using AI.';
 
   @override
   String get bulkHint =>
-      '2026-11-01 09:00-12:00 | Practice | Gym | Notes\n2026-11-14 all day | Tournament | School';
+      'Example:\nPractice schedule for November.\nSun 3rd 9am-12pm at the gym\nSat 14th no practice (sports day)\nBring a water bottle!';
 
   @override
-  String get bulkRead => 'Check events';
+  String get bulkRead => 'Read';
 
   @override
   String get bulkNothing => 'No events found.';

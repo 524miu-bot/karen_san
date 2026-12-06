@@ -17,6 +17,17 @@ test("写真と PDF だけを受け付ける", () => {
   assert.throws(() => fileBlock({mimeType: "image/jpeg", data: ""}));
 });
 
+test("貼り付けた文章も受け付ける", () => {
+  const data = Buffer.from("11/3 9時から 運動会 小学校", "utf8").toString("base64");
+  const b = fileBlock({mimeType: "text/plain", data});
+  assert.equal(b.type, "text");
+  assert.match(b.text, /運動会/);
+  const blank = Buffer.from(" \t ", "utf8").toString("base64");
+  assert.throws(() => fileBlock({mimeType: "text/plain", data: blank}));
+  const long = Buffer.from("あ".repeat(20001), "utf8").toString("base64");
+  assert.throws(() => fileBlock({mimeType: "text/plain", data: long}));
+});
+
 test("おかしな行は落とし、時刻がなければ終日にする", () => {
   const r = cleanEvents({
     events: [
