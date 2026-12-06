@@ -4,9 +4,9 @@ const {buildPrompt, fileBlock, cleanEvents, takeQuota, refundQuota, quotaOf,
   monthKey, readSchedule} = require("./ai_import");
 
 test("指示文に今日の日付と使う人の指示が入る", () => {
-  const p = buildPrompt({today: "2026-11-21", hint: "小西の欄だけ"});
+  const p = buildPrompt({today: "2026-11-21", hint: "山田の欄だけ"});
   assert.match(p, /2026-11-21/);
-  assert.match(p, /小西の欄だけ/);
+  assert.match(p, /山田の欄だけ/);
 });
 
 test("写真と PDF だけを受け付ける", () => {

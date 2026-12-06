@@ -8,9 +8,11 @@ import 'calendar_settings_page.dart';
 import 'color_picker.dart';
 import 'import_history_page.dart';
 import 'l10n.dart';
+import 'memories.dart';
 import 'models.dart';
 import 'repository.dart';
 import 'oshi_page.dart';
+import 'premium_page.dart';
 import 'tutorial_page.dart';
 import 'x_import_page.dart';
 
@@ -297,6 +299,8 @@ class FamilySettingsPage extends StatelessWidget {
                             ),
                           ),
                         ),
+                        if (Memories.instance.supported)
+                          const _MemoriesSwitch(),
                         const Divider(),
                         _header(context, context.l10n.xDiarySection),
                         ListTile(
@@ -327,6 +331,16 @@ class FamilySettingsPage extends StatelessWidget {
                             ),
                           ),
                         ),
+                        if (premiumEntryVisible)
+                          ListTile(
+                            leading: const CircleAvatar(
+                              child: Icon(Icons.workspace_premium_outlined),
+                            ),
+                            title: Text(context.l10n.premiumTitle),
+                            subtitle: Text(context.l10n.premiumSubtitle),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => PremiumPage.open(context),
+                          ),
                         const Divider(),
                         _header(context, context.l10n.inviteCode),
                         ListTile(
@@ -394,4 +408,39 @@ class FamilySettingsPage extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
     child: Text(text, style: Theme.of(context).textTheme.titleSmall),
   );
+}
+
+/// 思い出カレンダーのオン・オフ（iPhone だけ）。
+class _MemoriesSwitch extends StatelessWidget {
+  const _MemoriesSwitch();
+
+  @override
+  Widget build(BuildContext context) {
+    final m = Memories.instance;
+    return ListenableBuilder(
+      listenable: m,
+      builder: (context, _) => SwitchListTile(
+        secondary: const CircleAvatar(
+          child: Icon(Icons.photo_library_outlined),
+        ),
+        title: Text(context.l10n.memoriesTitle),
+        subtitle: Text(context.l10n.memoriesSubtitle),
+        value: m.enabled,
+        onChanged: (on) async {
+          final messenger = ScaffoldMessenger.of(context);
+          final l10n = context.l10n;
+          if (await m.setEnabled(on)) return;
+          messenger.showSnackBar(
+            SnackBar(
+              content: Text(l10n.memoriesDenied),
+              action: SnackBarAction(
+                label: l10n.memoriesOpenSettings,
+                onPressed: m.openSettings,
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
 }

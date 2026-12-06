@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:karen_san/oshi.dart';
+import 'package:karen_san/oshi_page.dart' show oshiDotColorMap, oshiDotColors;
 
 void main() {
   test('いろいろな書き方からユーザー名を取り出す', () {
@@ -39,5 +40,27 @@ void main() {
   test('表示名', () {
     expect(Oshi(handle: 'a').label, '@a');
     expect(Oshi(handle: 'a', name: '推し').label, '推し（@a）');
+  });
+
+  test('★（点）は保存して読み戻せる。付けていなければ保存しない', () {
+    final on = Oshi(handle: 'nobrock', dot: true);
+    expect(on.toMap()['dot'], true);
+    expect(Oshi.fromMap(on.toMap()).dot, true);
+    expect(Oshi(handle: 'a').toMap().containsKey('dot'), false);
+    expect(Oshi.fromMap({'handle': 'a'}).dot, false);
+    expect(on.copyWith(dot: false).dot, false);
+  });
+
+  test('点の色は★の順に、3 人まで。ユーザー名は小文字', () {
+    final map = oshiDotColorMap([
+      Oshi(handle: 'NoBrock', dot: true),
+      Oshi(handle: 'x'),
+      Oshi(handle: 'b', dot: true),
+      Oshi(handle: 'c', dot: true),
+      Oshi(handle: 'd', dot: true),
+    ]);
+    expect(map.keys, ['nobrock', 'b', 'c']);
+    expect(map['nobrock'], oshiDotColors[0]);
+    expect(map['c'], oshiDotColors[2]);
   });
 }

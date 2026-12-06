@@ -47,6 +47,11 @@ service cloud.firestore {
       }
     }
 
+    // 推しの投稿がある日（サーバーだけが書く。X で公開されている情報なので、ログインした人は読める）
+    match /oshiPosts/{handle} {
+      allow get: if signedIn();
+    }
+
     match /invites/{code} {
       allow get: if signedIn();
       allow create: if signedIn()

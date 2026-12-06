@@ -85,7 +85,10 @@
 	<false/>
 	<!-- 予定表の写真を読み取るときに使う -->
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>予定表やプリントの写真を選んで、予定を読み取るときに使います。</string>
+	<string>予定表やプリントの写真を選んで予定を読み取るときと、思い出カレンダーで撮った日に写真を出すときに使います。思い出カレンダーの写真は iPhone の外に送りません。</string>
+	<!-- 「選んだ写真だけ許可」の人に、毎回選び直しの確認を出さない -->
+	<key>PHPhotoLibraryPreventAutomaticLimitedAccessAlert</key>
+	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>予定表やプリントを撮影して、予定を読み取るときに使います。</string>
 	<!-- アプリが対応している言語（App Store の表示と、端末の言語に合わせた表示に必要） -->

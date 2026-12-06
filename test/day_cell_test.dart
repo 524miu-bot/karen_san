@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:karen_san/l10n.dart';
 
 import 'package:karen_san/calendar_page.dart';
+import 'package:karen_san/memories.dart';
 import 'package:karen_san/models.dart';
 
 final _family = Family(
@@ -109,6 +110,43 @@ void main() {
       tester.getCenter(find.text('勤労感謝の日')).dy,
       moreOrLessEquals(tester.getCenter(find.text('23')).dy, epsilon: 2),
     );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('思い出の写真は右上に 18 の大きさで出し、祝日・X と並んでも崩れない', (tester) async {
+    final m = Memories(supported: false);
+    final p = MemoryPhoto(id: 'a', taken: DateTime(2026, 11, 23, 10));
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ja'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Center(
+          child: SizedBox(
+            width: 56,
+            height: 80,
+            child: DayCell(
+              day: DateTime(2026, 11, 23),
+              events: _events(2, on: DateTime(2026, 11, 23)),
+              holiday: '勤労感謝の日',
+              xCount: 3,
+              oshiDots: const [Colors.pink, Colors.orange, Colors.cyan],
+              photo: p,
+              memories: m,
+              family: _family,
+              isToday: false,
+              isSelected: false,
+              isOutside: false,
+            ),
+          ),
+        ),
+      ),
+    );
+    final thumb = find.byType(MemoryThumb);
+    expect(thumb, findsOneWidget);
+    expect(tester.getSize(thumb), const Size(18, 18));
+    expect(find.text('予定0'), findsOneWidget);
+    expect(find.text('𝕏3'), findsNothing); // 写真がある日は省く
     expect(tester.takeException(), isNull);
   });
 

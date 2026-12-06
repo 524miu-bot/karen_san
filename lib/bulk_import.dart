@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:file_picker/file_picker.dart';
@@ -217,6 +218,11 @@ class _BulkImportPageState extends State<BulkImportPage> {
   String? _status;
 
   final _hint = TextEditingController();
+
+  /// 選んだ写真・PDF。「読み取る」を押すまでは AI に送らない。
+  ({Uint8List bytes, String mime, String name})? _picked;
+  final _pickedKey = GlobalKey();
+  final _resultKey = GlobalKey();
   String? _aiComment;
   AiQuota? _quota;
   bool _precise = false;
@@ -250,7 +256,7 @@ class _BulkImportPageState extends State<BulkImportPage> {
     // 入れる先を前に選んだことがあれば、すぐカメラを開く。初めてなら先に選んでもらう。
     _loadTarget().then((chosen) {
       if (chosen && widget.startWithCamera && mounted) {
-        _pickAndRead(ImageSource.camera);
+        _pick(ImageSource.camera);
       }
     });
   }
@@ -263,9 +269,11 @@ class _BulkImportPageState extends State<BulkImportPage> {
   }
 
   /// 写真を撮る・選ぶ（source が null なら PDF などのファイルを選ぶ）。
-  Future<void> _pickAndRead(ImageSource? source) async {
-    List<int> bytes;
+  /// ここでは選ぶだけ。どこを読むかを書いてもらってから「読み取る」で始める。
+  Future<void> _pick(ImageSource? source) async {
+    Uint8List bytes;
     String mime;
+    String name;
     try {
       if (source != null) {
         final x = await ImagePicker().pickImage(
@@ -277,6 +285,7 @@ class _BulkImportPageState extends State<BulkImportPage> {
         if (x == null) return;
         bytes = await x.readAsBytes();
         mime = scheduleMimeOf(x.name, x.mimeType);
+        name = x.name;
       } else {
         final f = await FilePicker.pickFile(
           type: FileType.custom,
@@ -285,12 +294,31 @@ class _BulkImportPageState extends State<BulkImportPage> {
         if (f == null) return;
         bytes = await f.readAsBytes();
         mime = scheduleMimeOf(f.name);
+        name = f.name;
       }
     } catch (e) {
       if (mounted) setState(() => _status = '$e');
       return;
     }
-    await _readWithAi(bytes, mime);
+    if (!mounted) return;
+    setState(() {
+      _picked = (bytes: bytes, mime: mime, name: name);
+      _drafts = null;
+      _errors = [];
+      _aiComment = null;
+      _status = null;
+      _lastImportId = null;
+    });
+    _scrollTo(_pickedKey);
+  }
+
+  /// 選んだ写真や読み取った結果が、見えるところまで動かす。
+  void _scrollTo(GlobalKey key) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final c = key.currentContext;
+      if (c == null || !c.mounted) return;
+      Scrollable.ensureVisible(c, duration: const Duration(milliseconds: 300));
+    });
   }
 
   Future<void> _readWithAi(List<int> bytes, String mime) async {
@@ -323,6 +351,7 @@ class _BulkImportPageState extends State<BulkImportPage> {
         _aiComment = '${res.data['comment'] ?? ''}'.trim();
         _status = null;
       });
+      _scrollTo(_resultKey);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -414,6 +443,8 @@ class _BulkImportPageState extends State<BulkImportPage> {
         _status = l10n.bulkSaved(events.length);
         _lastImportId = id;
         _drafts = null;
+        _picked = null;
+        _hint.clear();
         _text.clear();
       });
     } catch (e) {
@@ -607,170 +638,250 @@ class _BulkImportPageState extends State<BulkImportPage> {
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 640),
-          child: ListView(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(16),
-            children: [
-              ..._targetWidgets(context),
-              const Divider(height: 32),
-              Text(
-                l10n.aiTitle,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 4),
-              Text(l10n.aiHelp),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _hint,
-                minLines: 1,
-                maxLines: 3,
-                maxLength: 500,
-                decoration: InputDecoration(
-                  labelText: l10n.aiHintLabel,
-                  hintText: l10n.aiHintExample,
-                  border: const OutlineInputBorder(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ..._targetWidgets(context),
+                const Divider(height: 32),
+                Text(
+                  l10n.aiTitle,
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
-              ),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  FilledButton.icon(
-                    onPressed: _busy || !_canRead
-                        ? null
-                        : () => _pickAndRead(ImageSource.camera),
-                    icon: const Icon(Icons.photo_camera),
-                    label: Text(l10n.aiCamera),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: _busy || !_canRead
-                        ? null
-                        : () => _pickAndRead(ImageSource.gallery),
-                    icon: const Icon(Icons.photo_library_outlined),
-                    label: Text(l10n.aiGallery),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: _busy || !_canRead
-                        ? null
-                        : () => _pickAndRead(null),
-                    icon: const Icon(Icons.picture_as_pdf_outlined),
-                    label: Text(l10n.aiFile),
-                  ),
-                ],
-              ),
-              ..._quotaWidgets(context),
-              if (drafts == null && _busy) ...[
+                const SizedBox(height: 4),
+                Text(l10n.aiHelp),
                 const SizedBox(height: 12),
-                const LinearProgressIndicator(),
-              ],
-              if (drafts == null && _status != null) ...[
-                const SizedBox(height: 8),
-                Text(_status!),
-              ],
-              if (drafts == null && _lastImportId != null) ...[
-                const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    OutlinedButton.icon(
-                      onPressed: _busy ? null : _undoLast,
-                      icon: const Icon(Icons.undo),
-                      label: Text(l10n.importUndoNow),
+                    FilledButton.icon(
+                      onPressed: _busy || !_canRead
+                          ? null
+                          : () => _pick(ImageSource.camera),
+                      icon: const Icon(Icons.photo_camera),
+                      label: Text(l10n.aiCamera),
                     ),
-                    TextButton.icon(
-                      onPressed: () => Navigator.of(context).maybePop(),
-                      icon: const Icon(Icons.calendar_month_outlined),
-                      label: Text(l10n.importBackToCalendar),
+                    OutlinedButton.icon(
+                      onPressed: _busy || !_canRead
+                          ? null
+                          : () => _pick(ImageSource.gallery),
+                      icon: const Icon(Icons.photo_library_outlined),
+                      label: Text(l10n.aiGallery),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: _busy || !_canRead ? null : () => _pick(null),
+                      icon: const Icon(Icons.picture_as_pdf_outlined),
+                      label: Text(l10n.aiFile),
                     ),
                   ],
                 ),
-              ],
-              if (_aiComment != null && _aiComment!.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.info_outline),
-                    title: Text(l10n.aiComment),
-                    subtitle: Text(_aiComment!),
+                if (_picked case final picked?)
+                  PickedSchedulePanel(
+                    key: _pickedKey,
+                    bytes: picked.bytes,
+                    mime: picked.mime,
+                    name: picked.name,
+                    hint: _hint,
+                    busy: _busy,
+                    onRead: _busy || !_canRead
+                        ? null
+                        : () => _readWithAi(picked.bytes, picked.mime),
                   ),
-                ),
-              ],
-              const Divider(height: 32),
-              Text(l10n.bulkHelp),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _text,
-                minLines: 6,
-                maxLines: 14,
-                style: const TextStyle(fontSize: 13),
-                decoration: InputDecoration(
-                  hintText: l10n.bulkHint,
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
-                onPressed: _busy ? null : _read,
-                icon: const Icon(Icons.fact_check_outlined),
-                label: Text(l10n.bulkRead),
-              ),
-              if (_errors.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Text(
-                  l10n.bulkBadLines(_errors.join(', ')),
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ],
-              if (drafts != null && drafts.isNotEmpty) ...[
-                const SizedBox(height: 20),
-                Text(
-                  l10n.bulkPreview(drafts.length),
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-                for (var i = 0; i < drafts.length; i++)
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    value: _selected.contains(i),
-                    onChanged: (on) => setState(() {
-                      _selected = {..._selected};
-                      on == true ? _selected.add(i) : _selected.remove(i);
-                    }),
-                    title: Text(drafts[i].title),
-                    subtitle: Text(
-                      [
-                        _when(drafts[i]),
-                        if (drafts[i].location.isNotEmpty)
-                          '📍 ${drafts[i].location}',
-                        if (drafts[i].note.isNotEmpty) drafts[i].note,
-                      ].join('\n'),
+                ..._quotaWidgets(context),
+                if (drafts == null && _busy) ...[
+                  const SizedBox(height: 12),
+                  const LinearProgressIndicator(),
+                ],
+                if (drafts == null && _status != null) ...[
+                  const SizedBox(height: 8),
+                  Text(_status!),
+                ],
+                if (drafts == null && _lastImportId != null) ...[
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: _busy ? null : _undoLast,
+                        icon: const Icon(Icons.undo),
+                        label: Text(l10n.importUndoNow),
+                      ),
+                      TextButton.icon(
+                        onPressed: () => Navigator.of(context).maybePop(),
+                        icon: const Icon(Icons.calendar_month_outlined),
+                        label: Text(l10n.importBackToCalendar),
+                      ),
+                    ],
+                  ),
+                ],
+                if (_aiComment != null && _aiComment!.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.info_outline),
+                      title: Text(l10n.aiComment),
+                      subtitle: Text(_aiComment!),
                     ),
                   ),
-                const SizedBox(height: 16),
-                _targetSummary(context),
-                const SizedBox(height: 20),
-                FilledButton.icon(
-                  onPressed: _busy || _selected.isEmpty ? null : _save,
-                  icon: const Icon(Icons.event_available),
-                  label: Text(l10n.bulkSave(_selected.length)),
-                ),
-              ],
-              if (drafts != null && drafts.isEmpty && _errors.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Text(l10n.bulkNothing),
-                ),
-              if (drafts != null && _busy) ...[
+                ],
+                const Divider(height: 32),
+                Text(l10n.bulkHelp),
                 const SizedBox(height: 12),
-                const LinearProgressIndicator(),
+                TextField(
+                  controller: _text,
+                  minLines: 6,
+                  maxLines: 14,
+                  style: const TextStyle(fontSize: 13),
+                  decoration: InputDecoration(
+                    hintText: l10n.bulkHint,
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: _busy ? null : _read,
+                  icon: const Icon(Icons.fact_check_outlined),
+                  label: Text(l10n.bulkRead),
+                ),
+                if (_errors.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    l10n.bulkBadLines(_errors.join(', ')),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ],
+                if (drafts != null && drafts.isNotEmpty) ...[
+                  const SizedBox(height: 20),
+                  Text(
+                    key: _resultKey,
+                    l10n.bulkPreview(drafts.length),
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  for (var i = 0; i < drafts.length; i++)
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      value: _selected.contains(i),
+                      onChanged: (on) => setState(() {
+                        _selected = {..._selected};
+                        on == true ? _selected.add(i) : _selected.remove(i);
+                      }),
+                      title: Text(drafts[i].title),
+                      subtitle: Text(
+                        [
+                          _when(drafts[i]),
+                          if (drafts[i].location.isNotEmpty)
+                            '📍 ${drafts[i].location}',
+                          if (drafts[i].note.isNotEmpty) drafts[i].note,
+                        ].join('\n'),
+                      ),
+                    ),
+                  const SizedBox(height: 16),
+                  _targetSummary(context),
+                  const SizedBox(height: 20),
+                  FilledButton.icon(
+                    onPressed: _busy || _selected.isEmpty ? null : _save,
+                    icon: const Icon(Icons.event_available),
+                    label: Text(l10n.bulkSave(_selected.length)),
+                  ),
+                ],
+                if (drafts != null && drafts.isEmpty && _errors.isEmpty)
+                  Padding(
+                    key: _resultKey,
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Text(l10n.bulkNothing),
+                  ),
+                if (drafts != null && _busy) ...[
+                  const SizedBox(height: 12),
+                  const LinearProgressIndicator(),
+                ],
+                if (drafts != null && _status != null) ...[
+                  const SizedBox(height: 12),
+                  Text(_status!),
+                ],
               ],
-              if (drafts != null && _status != null) ...[
-                const SizedBox(height: 12),
-                Text(_status!),
-              ],
-            ],
+            ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// 選んだ写真・PDF と、どこを読むかの記入欄、「読み取る」ボタン。
+class PickedSchedulePanel extends StatelessWidget {
+  const PickedSchedulePanel({
+    super.key,
+    required this.bytes,
+    required this.mime,
+    required this.name,
+    required this.hint,
+    required this.busy,
+    required this.onRead,
+  });
+
+  final Uint8List bytes;
+  final String mime;
+  final String name;
+  final TextEditingController hint;
+  final bool busy;
+
+  /// null なら押せない（読み取り中・今月の回数を使い切った）。
+  final VoidCallback? onRead;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final file = ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(
+        mime == 'application/pdf'
+            ? Icons.picture_as_pdf_outlined
+            : Icons.image_outlined,
+      ),
+      title: Text(name),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 16),
+        if (mime.startsWith('image/'))
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 280),
+            child: Image.memory(
+              bytes,
+              fit: BoxFit.contain,
+              gaplessPlayback: true,
+              errorBuilder: (_, _, _) => file,
+            ),
+          )
+        else
+          file,
+        const SizedBox(height: 16),
+        TextField(
+          controller: hint,
+          enabled: !busy,
+          minLines: 3,
+          maxLines: 5,
+          maxLength: 500,
+          decoration: InputDecoration(
+            labelText: l10n.aiHintLabel,
+            floatingLabelBehavior: FloatingLabelBehavior.always,
+            hintText: l10n.aiHintExample,
+            hintMaxLines: 5,
+            border: const OutlineInputBorder(),
+          ),
+        ),
+        FilledButton.icon(
+          onPressed: onRead,
+          icon: const Icon(Icons.auto_awesome),
+          label: Text(l10n.aiStart),
+        ),
+      ],
     );
   }
 }

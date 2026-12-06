@@ -174,3 +174,196 @@ exports.readSchedule = onCall(
       }
     },
 );
+
+// 推しの投稿がある日の「点」（有料版）。X の API の鍵は Secret Manager に保存する
+// （firebase functions:secrets:set X_BEARER_TOKEN）。
+const X_BEARER_TOKEN = defineSecret("X_BEARER_TOKEN");
+// 1 日に調べる推しの数の上限（使いすぎ防止。functions/.env で変えられる）
+const OSHI_DOTS_MAX = defineString("OSHI_DOTS_MAX", {default: "100"});
+const oshiDots = require("./oshi_dots");
+const {onSchedule} = require("firebase-functions/v2/scheduler");
+
+// 毎朝 4 時半（日本時間）に、前の日の分を調べる
+exports.oshiDotsDaily = onSchedule(
+    {
+      schedule: "30 4 * * *",
+      timeZone: "Asia/Tokyo",
+      region: "asia-northeast1",
+      secrets: [X_BEARER_TOKEN],
+      timeoutSeconds: 540,
+    },
+    async () => {
+      const r = await oshiDots.runDaily({
+        db: getFirestore(),
+        fetchFn: fetch,
+        token: X_BEARER_TOKEN.value(),
+        planOf,
+        maxHandles: Number(OSHI_DOTS_MAX.value()) || 100,
+        log: (msg, data) => logger.warn(msg, data),
+      });
+      logger.info("推しの投稿を調べました", r);
+    },
+);
+
+// ★を付けた直後に、その推しの分だけすぐ調べる（今日の分を含む）
+exports.oshiDotsRefresh = onCall(
+    {region: "asia-northeast1", secrets: [X_BEARER_TOKEN]},
+    async (request) => {
+      const uid = requireUid(request);
+      const handle = String((request.data || {}).handle || "").toLowerCase();
+      if (!oshiDots.isHandle(handle)) {
+        throw new HttpsError("invalid-argument", "ユーザー名が正しくありません");
+      }
+      if (await planOf(uid) !== "premium") {
+        throw new HttpsError("permission-denied", "推しの点は有料版の機能です。");
+      }
+      const user = await getFirestore().collection("users").doc(uid).get();
+      if (!oshiDots.starredHandles(user.data()).includes(handle)) {
+        throw new HttpsError("failed-precondition", "★の付いた推しではありません");
+      }
+      try {
+        await oshiDots.updateHandle({
+          db: getFirestore(),
+          fetchFn: fetch,
+          token: X_BEARER_TOKEN.value(),
+          handle,
+          includeToday: true,
+        });
+      } catch (e) {
+        logger.error("推しの投稿を調べられませんでした", {handle, message: e.message});
+        throw new HttpsError("unavailable", "いまは調べられませんでした。明日の朝に反映されます。");
+      }
+      return {ok: true};
+    },
+);
+
+// 有料版（App Store のサブスク）。App Store Server API の鍵は Secret Manager に保存する
+// （App Store Connect の「ユーザとアクセス → 統合 → アプリ内課金」で作る鍵）:
+//   firebase functions:secrets:set ASC_IAP_KEY      … .p8 ファイルの中身
+//   firebase functions:secrets:set ASC_IAP_KEY_ID   … キー ID
+//   firebase functions:secrets:set ASC_ISSUER_ID    … 発行者 ID
+const ASC_IAP_KEY = defineSecret("ASC_IAP_KEY");
+const ASC_IAP_KEY_ID = defineSecret("ASC_IAP_KEY_ID");
+const ASC_ISSUER_ID = defineSecret("ASC_ISSUER_ID");
+const APPLE_SECRETS = [ASC_IAP_KEY, ASC_IAP_KEY_ID, ASC_ISSUER_ID];
+const appStore = require("./app_store");
+const {onRequest} = require("firebase-functions/v2/https");
+const {Timestamp} = require("firebase-admin/firestore");
+const toTimestamp = (ms) => Timestamp.fromMillis(ms);
+
+function appleJwt() {
+  return appStore.makeJwt({
+    keyId: ASC_IAP_KEY_ID.value().trim(),
+    issuerId: ASC_ISSUER_ID.value().trim(),
+    privateKey: ASC_IAP_KEY.value(),
+  });
+}
+
+/** 有料版の状態（有料版の画面に出す）。 */
+async function premiumStatus(uid) {
+  const testers = PREMIUM_UIDS.value().split(",").map((s) => s.trim());
+  const snap = await getFirestore().collection("entitlements").doc(uid).get();
+  const until = snap.exists && snap.data().premiumUntil;
+  const untilMs = until ? until.toMillis() : null;
+  return {
+    plan: await planOf(uid),
+    until: untilMs,
+    tester: testers.includes(uid),
+  };
+}
+
+exports.premiumStatus = onCall({region: "asia-northeast1"}, async (request) => {
+  return premiumStatus(requireUid(request));
+});
+
+// アプリで買った（または「購入を復元」した）あとに呼ぶ。Apple に確かめてから有料版にする
+exports.verifyPurchase = onCall(
+    {region: "asia-northeast1", secrets: APPLE_SECRETS},
+    async (request) => {
+      const uid = requireUid(request);
+      const transactionId = String((request.data || {}).transactionId || "");
+      if (!appStore.isTransactionId(transactionId)) {
+        throw new HttpsError("invalid-argument", "購入の記録が正しくありません");
+      }
+      let until;
+      try {
+        until = await appStore.linkPurchase({
+          db: getFirestore(), fetchFn: fetch, jwt: appleJwt(), uid, transactionId,
+          toTimestamp,
+        });
+      } catch (e) {
+        logger.error("購入を確かめられませんでした", {message: e.message});
+        throw new HttpsError("unavailable",
+            "いまは購入を確かめられませんでした。少したってから「購入を復元」を押してください。");
+      }
+      if (!until) {
+        throw new HttpsError("not-found", "カレンさんの有料版の購入が見つかりませんでした");
+      }
+      return premiumStatus(uid);
+    },
+);
+
+// Apple からのお知らせ（更新・解約・返金など）。App Store Connect の
+// 「App Store サーバ通知」にこの URL を入れる。中身は信じず、Apple に確かめ直す
+exports.appStoreNotifications = onRequest(
+    {region: "asia-northeast1", secrets: APPLE_SECRETS},
+    async (req, res) => {
+      if (req.method !== "POST") {
+        res.status(405).end();
+        return;
+      }
+      const otid = appStore.originalTransactionIdOf((req.body || {}).signedPayload);
+      if (!otid) {
+        res.status(400).end();
+        return;
+      }
+      try {
+        const db = getFirestore();
+        const sub = await db.collection("appStoreSubs").doc(otid).get();
+        const uid = sub.exists && sub.data().uid;
+        if (uid) {
+          const ent = await db.collection("entitlements").doc(uid).get();
+          await appStore.recheck({
+            db, fetchFn: fetch, makeJwtFn: appleJwt, uid,
+            data: {...(ent.exists ? ent.data() : {}), originalTransactionId: otid,
+              checkedAt: 0},
+            toTimestamp,
+          });
+        }
+        res.status(200).end();
+      } catch (e) {
+        logger.error("Apple のお知らせを処理できませんでした", {message: e.message});
+        res.status(500).end(); // Apple がもう一度送ってくれる
+      }
+    },
+);
+
+// 毎朝 5 時（日本時間）：期限が近い・切れたばかりの人を Apple に確かめ直す
+// （お知らせが届かなかったときの備え）
+exports.appStoreDaily = onSchedule(
+    {
+      schedule: "0 5 * * *",
+      timeZone: "Asia/Tokyo",
+      region: "asia-northeast1",
+      secrets: APPLE_SECRETS,
+      timeoutSeconds: 300,
+    },
+    async () => {
+      const db = getFirestore();
+      const now = Date.now();
+      const snap = await db.collection("entitlements")
+          .where("premiumUntil", ">", toTimestamp(now - 7 * 24 * 60 * 60 * 1000))
+          .where("premiumUntil", "<", toTimestamp(now + 24 * 60 * 60 * 1000))
+          .get();
+      let n = 0;
+      for (const doc of snap.docs) {
+        try {
+          if (await appStore.recheck({db, fetchFn: fetch, makeJwtFn: appleJwt,
+            uid: doc.id, data: doc.data(), now, toTimestamp}) !== null) n++;
+        } catch (e) {
+          logger.warn("有料版を確かめ直せませんでした", {uid: doc.id, message: e.message});
+        }
+      }
+      logger.info("有料版を確かめ直しました", {candidates: snap.size, updated: n});
+    },
+);

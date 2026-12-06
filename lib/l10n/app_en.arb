@@ -248,6 +248,38 @@
   "oshiHandle": "X username",
   "oshiHandleHint": "@username or URL",
   "oshiDisplayName": "Display name (optional)",
+  "oshiHandleHelp": "Open their profile on X and copy the username, or paste a link to their profile or a post.",
+  "oshiDotTitle": "Mark days with posts",
+  "oshiDotHelp": "Starred accounts get a small dot on days they posted (up to {max}). Updated every morning with the previous day.",
+  "@oshiDotHelp": {"placeholders": {"max": {"type": "int"}}},
+  "oshiDotPremiumOnly": "Dots are a premium feature.",
+  "oshiDotLimit": "You can star up to {max} accounts. Unstar another one first.",
+  "@oshiDotLimit": {"placeholders": {"max": {"type": "int"}}},
+  "oshiDotChecking": "Checking recent posts…",
+  "oshiDotLater": "Couldn't check right now. It will update tomorrow morning.",
+  "oshiPostedThisDay": "Posted on this day",
+  "premiumTitle": "Karen-san Premium",
+  "premiumSubtitle": "Oshi dots and more AI reads",
+  "premiumWhat": "What you get",
+  "premiumFeatures": "• Dots on days your starred oshi posted (up to 3)\n• AI that reads events from photos and text: 200 per month (free: 5)\n• \"Read carefully\": 10 per month",
+  "premiumIsActive": "Premium (until {date}, renews automatically)",
+  "@premiumIsActive": {"placeholders": {"date": {"type": "String"}}},
+  "premiumTester": "Premium (tester)",
+  "premiumFree": "You're on the free plan",
+  "premiumBuy": "Start for {price} / month",
+  "@premiumBuy": {"placeholders": {"price": {"type": "String"}}},
+  "premiumLoading": "Loading…",
+  "premiumRestore": "Restore purchases",
+  "premiumManage": "Manage or cancel subscription",
+  "premiumTerms": "Payment is charged to your Apple ID. The subscription renews monthly unless canceled at least 24 hours before the end of the current period. You can cancel in iPhone Settings → your name → Subscriptions.",
+  "premiumTermsLink": "Terms of Use (EULA)",
+  "premiumPrivacyLink": "Privacy Policy",
+  "premiumIosOnly": "Premium can be started from the Karen-san iPhone app. After that, premium features also work on the web when you sign in with the same account.",
+  "premiumThanks": "Thank you! You're now on Premium.",
+  "premiumRestoreNone": "No purchases to restore were found.",
+  "premiumFailed": "The purchase didn't go through. Please try again.",
+  "premiumNotReady": "Can't reach the App Store right now",
+  "premiumAbout": "About Premium",
   "rangeSeparator": " – ",
   "customColor": "Custom color",
   "colorPreview": "Sample event",
@@ -323,13 +355,13 @@
   "deleteCategoryBody": "Events in this category are not deleted. They will show as Family or Work.",
   "calendarSettingsTitle": "Calendars & categories",
   "viewsSection": "Calendars to show",
-  "viewsHelp": "Make calendars that combine categories, like \"Basketball + Karate\" or \"Karate + Family\". Swipe left and right on the calendar to switch. These are your own settings.",
+  "viewsHelp": "Make calendars that combine categories, like \"School + Lessons\" or \"Lessons + Family\". Swipe left and right on the calendar to switch. These are your own settings.",
   "viewAllHelp": "Every category",
   "moveUp": "Move up",
   "addView": "Add calendar",
   "editView": "Edit calendar",
   "categoriesSection": "Categories",
-  "categoriesHelp": "Choose a category for each event. Add your own, like Basketball or Karate.",
+  "categoriesHelp": "Choose a category for each event. Add your own, like School or Lessons.",
   "viewNeedsCategory": "Choose at least one category.",
   "viewPickCategories": "Categories to show in this calendar",
   "viewName": "Calendar name",
@@ -417,9 +449,10 @@
     }
   },
   "aiTitle": "Read from a photo or PDF (AI)",
-  "aiHelp": "Take a photo of a schedule or school notice and AI will read the events. You can check them before adding.",
-  "aiHintLabel": "Instructions for the AI (optional)",
-  "aiHintExample": "e.g. Only the boys' team / only my row. Early shift is 7:55–16:45",
+  "aiHelp": "Choose a photo of a schedule or notice, say which part you want, and tap Read. You can check the events before adding.",
+  "aiStart": "Read",
+  "aiHintLabel": "Which part should be read? (blank = everything)",
+  "aiHintExample": "e.g. Only Class 2-1\ne.g. Only the row with my name (write the name)\ne.g. Early shift is 8:00–17:00",
   "aiCamera": "Take a photo",
   "aiGallery": "Choose a photo",
   "aiFile": "Choose a PDF",
@@ -523,5 +556,28 @@
         "type": "int"
       }
     }
-  }
+  },
+  "memoriesTitle": "Memory calendar",
+  "memoriesSubtitle": "Shows a small photo on each day you took pictures. Your photos never leave your iPhone.",
+  "memoriesOfDay": "Photos from this day ({count})",
+  "@memoriesOfDay": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "memoriesRecord": "Save as a memory",
+  "memoriesWentTo": "Went to {place}",
+  "@memoriesWentTo": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "memoriesDenied": "Photo access is off. Allow Photos for this app in iPhone Settings.",
+  "memoriesOpenSettings": "Open Settings",
+  "memoriesTurnOn": "Turn on",
+  "memoriesNoPlace": "No location saved for these photos"
 }

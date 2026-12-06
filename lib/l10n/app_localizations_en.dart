@@ -468,6 +468,104 @@ class AppLocalizationsEn extends AppLocalizations {
   String get oshiDisplayName => 'Display name (optional)';
 
   @override
+  String get oshiHandleHelp =>
+      'Open their profile on X and copy the username, or paste a link to their profile or a post.';
+
+  @override
+  String get oshiDotTitle => 'Mark days with posts';
+
+  @override
+  String oshiDotHelp(int max) {
+    return 'Starred accounts get a small dot on days they posted (up to $max). Updated every morning with the previous day.';
+  }
+
+  @override
+  String get oshiDotPremiumOnly => 'Dots are a premium feature.';
+
+  @override
+  String oshiDotLimit(int max) {
+    return 'You can star up to $max accounts. Unstar another one first.';
+  }
+
+  @override
+  String get oshiDotChecking => 'Checking recent posts…';
+
+  @override
+  String get oshiDotLater =>
+      'Couldn\'t check right now. It will update tomorrow morning.';
+
+  @override
+  String get oshiPostedThisDay => 'Posted on this day';
+
+  @override
+  String get premiumTitle => 'Karen-san Premium';
+
+  @override
+  String get premiumSubtitle => 'Oshi dots and more AI reads';
+
+  @override
+  String get premiumWhat => 'What you get';
+
+  @override
+  String get premiumFeatures =>
+      '• Dots on days your starred oshi posted (up to 3)\n• AI that reads events from photos and text: 200 per month (free: 5)\n• \"Read carefully\": 10 per month';
+
+  @override
+  String premiumIsActive(String date) {
+    return 'Premium (until $date, renews automatically)';
+  }
+
+  @override
+  String get premiumTester => 'Premium (tester)';
+
+  @override
+  String get premiumFree => 'You\'re on the free plan';
+
+  @override
+  String premiumBuy(String price) {
+    return 'Start for $price / month';
+  }
+
+  @override
+  String get premiumLoading => 'Loading…';
+
+  @override
+  String get premiumRestore => 'Restore purchases';
+
+  @override
+  String get premiumManage => 'Manage or cancel subscription';
+
+  @override
+  String get premiumTerms =>
+      'Payment is charged to your Apple ID. The subscription renews monthly unless canceled at least 24 hours before the end of the current period. You can cancel in iPhone Settings → your name → Subscriptions.';
+
+  @override
+  String get premiumTermsLink => 'Terms of Use (EULA)';
+
+  @override
+  String get premiumPrivacyLink => 'Privacy Policy';
+
+  @override
+  String get premiumIosOnly =>
+      'Premium can be started from the Karen-san iPhone app. After that, premium features also work on the web when you sign in with the same account.';
+
+  @override
+  String get premiumThanks => 'Thank you! You\'re now on Premium.';
+
+  @override
+  String get premiumRestoreNone => 'No purchases to restore were found.';
+
+  @override
+  String get premiumFailed =>
+      'The purchase didn\'t go through. Please try again.';
+
+  @override
+  String get premiumNotReady => 'Can\'t reach the App Store right now';
+
+  @override
+  String get premiumAbout => 'About Premium';
+
+  @override
   String get rangeSeparator => ' – ';
 
   @override
@@ -646,7 +744,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get viewsHelp =>
-      'Make calendars that combine categories, like \"Basketball + Karate\" or \"Karate + Family\". Swipe left and right on the calendar to switch. These are your own settings.';
+      'Make calendars that combine categories, like \"School + Lessons\" or \"Lessons + Family\". Swipe left and right on the calendar to switch. These are your own settings.';
 
   @override
   String get viewAllHelp => 'Every category';
@@ -665,7 +763,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get categoriesHelp =>
-      'Choose a category for each event. Add your own, like Basketball or Karate.';
+      'Choose a category for each event. Add your own, like School or Lessons.';
 
   @override
   String get viewNeedsCategory => 'Choose at least one category.';
@@ -782,14 +880,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiHelp =>
-      'Take a photo of a schedule or school notice and AI will read the events. You can check them before adding.';
+      'Choose a photo of a schedule or notice, say which part you want, and tap Read. You can check the events before adding.';
 
   @override
-  String get aiHintLabel => 'Instructions for the AI (optional)';
+  String get aiStart => 'Read';
+
+  @override
+  String get aiHintLabel => 'Which part should be read? (blank = everything)';
 
   @override
   String get aiHintExample =>
-      'e.g. Only the boys\' team / only my row. Early shift is 7:55–16:45';
+      'e.g. Only Class 2-1\ne.g. Only the row with my name (write the name)\ne.g. Early shift is 8:00–17:00';
 
   @override
   String get aiCamera => 'Take a photo';
@@ -966,4 +1067,37 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get tutorialInviteBody =>
       'Share the invite code in \"Settings\" and your family can use the same calendar.\nYou can see this guide anytime from \"How to use\" in Settings.';
+
+  @override
+  String get memoriesTitle => 'Memory calendar';
+
+  @override
+  String get memoriesSubtitle =>
+      'Shows a small photo on each day you took pictures. Your photos never leave your iPhone.';
+
+  @override
+  String memoriesOfDay(int count) {
+    return 'Photos from this day ($count)';
+  }
+
+  @override
+  String get memoriesRecord => 'Save as a memory';
+
+  @override
+  String memoriesWentTo(String place) {
+    return 'Went to $place';
+  }
+
+  @override
+  String get memoriesDenied =>
+      'Photo access is off. Allow Photos for this app in iPhone Settings.';
+
+  @override
+  String get memoriesOpenSettings => 'Open Settings';
+
+  @override
+  String get memoriesTurnOn => 'Turn on';
+
+  @override
+  String get memoriesNoPlace => 'No location saved for these photos';
 }

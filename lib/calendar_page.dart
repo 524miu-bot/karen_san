@@ -14,8 +14,10 @@ import 'routine_page.dart';
 import 'streams.dart';
 import 'l10n.dart';
 import 'maps.dart';
+import 'memories.dart';
 import 'models.dart';
 import 'oshi.dart';
+import 'oshi_page.dart' show oshiDotColorMap;
 import 'repository.dart';
 import 'x_archive/x_archive.dart';
 
@@ -161,19 +163,65 @@ class _CalendarPageState extends State<CalendarPage> {
   /// 推し（本人だけの設定）。日付を押したときに X 検索のボタンを出す。
   late final StreamSubscription<List<Oshi>> _oshiSub = Repository.instance
       .watchOshi(widget.user.uid)
-      .listen((list) => setState(() => _oshi = list), onError: (_) {});
+      .listen((list) {
+        setState(() => _oshi = list);
+        _watchOshiDays(list);
+      }, onError: (_) {});
   List<Oshi> _oshi = const [];
+
+  /// ★の推しが投稿した日（ユーザー名の小文字 → 日付）。
+  final Map<String, Set<String>> _oshiDays = {};
+  final Map<String, StreamSubscription<Set<String>>> _oshiDaySubs = {};
+
+  void _watchOshiDays(List<Oshi> list) {
+    final want = oshiDotColorMap(list).keys.toSet();
+    for (final h in _oshiDaySubs.keys.toList()) {
+      if (want.contains(h)) continue;
+      _oshiDaySubs.remove(h)?.cancel();
+      _oshiDays.remove(h);
+    }
+    for (final h in want) {
+      _oshiDaySubs[h] ??= Repository.instance
+          .watchOshiPostDays(h)
+          .listen(
+            (days) => setState(() => _oshiDays[h] = days),
+            onError: (_) {},
+          );
+    }
+  }
+
+  /// その日に投稿した★の推しの色。
+  List<Color> _oshiDotsOn(DateTime d) {
+    final key = dayKey(d);
+    return [
+      for (final e in oshiDotColorMap(_oshi).entries)
+        if (_oshiDays[e.key]?.contains(key) ?? false) e.value,
+    ];
+  }
+
+  /// 思い出カレンダー（iPhone の写真）。
+  final Memories _memories = Memories.instance;
+
+  void _onMemories() {
+    if (mounted) setState(() {});
+  }
 
   @override
   void initState() {
     super.initState();
     _oshiSub; // 読み込みを始める
     _settingsSub;
+    _memories.addListener(_onMemories);
+    _memories.load();
   }
 
   @override
   void dispose() {
+    _memories.removeListener(_onMemories);
     _oshiSub.cancel();
+    for (final sub in _oshiDaySubs.values) {
+      sub.cancel();
+    }
     _settingsSub.cancel();
     _viewPager.dispose();
     super.dispose();
@@ -354,6 +402,15 @@ class _CalendarPageState extends State<CalendarPage> {
                                   _openEditor(family, event: e);
                                 },
                               ),
+                            if (_memories.supported)
+                              MemorySection(
+                                memories: _memories,
+                                day: day,
+                                onRecord: (place, photos) {
+                                  Navigator.pop(sheetContext);
+                                  _recordMemory(family, day, place, photos);
+                                },
+                              ),
                             if (posts.isNotEmpty) ...[
                               const Divider(),
                               Padding(
@@ -389,9 +446,20 @@ class _CalendarPageState extends State<CalendarPage> {
                                   contentPadding: const EdgeInsets.symmetric(
                                     horizontal: 20,
                                   ),
-                                  leading: const Icon(Icons.favorite_outline),
+                                  leading: Icon(
+                                    Icons.favorite_outline,
+                                    color: oshiDotColorMap(
+                                      _oshi,
+                                    )[o.handle.toLowerCase()],
+                                  ),
                                   title: Text(o.label),
-                                  subtitle: Text(context.l10n.viewOnX),
+                                  subtitle: Text(
+                                    (_oshiDays[o.handle.toLowerCase()]
+                                                ?.contains(dayKey(day)) ??
+                                            false)
+                                        ? '${context.l10n.oshiPostedThisDay}・${context.l10n.viewOnX}'
+                                        : context.l10n.viewOnX,
+                                  ),
                                   trailing: const Icon(
                                     Icons.open_in_new,
                                     size: 16,
@@ -411,6 +479,27 @@ class _CalendarPageState extends State<CalendarPage> {
               ),
             );
           },
+        ),
+      ),
+    );
+  }
+
+  /// 写真から「〇〇に行った」の予定を作る（時間は最初と最後の写真）。
+  void _recordMemory(
+    Family family,
+    DateTime day,
+    String? place,
+    List<MemoryPhoto> photos,
+  ) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => EventEditorPage(
+          family: family,
+          initialDay: day,
+          initialTitle: place == null ? '' : context.l10n.memoriesWentTo(place),
+          initialLocation: place ?? '',
+          initialStart: photos.isEmpty ? null : photos.first.taken,
+          initialEnd: photos.isEmpty ? null : photos.last.taken,
         ),
       ),
     );
@@ -647,6 +736,7 @@ class _CalendarPageState extends State<CalendarPage> {
   Widget _buildMonth(Family family, DateTime month, CalendarViewDef view) {
     final days = monthGridDays(month);
     final today = _today();
+    _memories.ensureMonth(month);
     List<CalendarEvent> eventsOn(DateTime d) =>
         _events.where((e) => view.shows(e) && e.occursOn(d)).toList()
           ..sort(_compareEvents);
@@ -697,6 +787,9 @@ class _CalendarPageState extends State<CalendarPage> {
                               xCount: _showX
                                   ? _xPosts[dayKey(d)]?.length ?? 0
                                   : 0,
+                              oshiDots: _oshiDotsOn(d),
+                              photo: _memories.photosOn(d).firstOrNull,
+                              memories: _memories,
                               family: family,
                               isToday: isSameDay(d, today),
                               isSelected: isSameDay(d, _selectedDay),
@@ -867,7 +960,17 @@ class DayCell extends StatelessWidget {
     required this.isOutside,
     this.holiday,
     this.xCount = 0,
+    this.oshiDots = const [],
+    this.photo,
+    this.memories,
   });
+
+  /// 思い出カレンダー：その日の最初の写真（右上に小さく出す）。
+  final MemoryPhoto? photo;
+  final Memories? memories;
+
+  /// その日に投稿した★の推しの色（小さな点で出す）。
+  final List<Color> oshiDots;
 
   final DateTime day;
   final List<CalendarEvent> events;
@@ -958,8 +1061,40 @@ class DayCell extends StatelessWidget {
                             ),
                           ),
                         ),
-                      if (holiday == null && xCount > 0) const Spacer(),
-                      if (xCount > 0)
+                      // 写真がある日は幅が足りないので、推しの点を縦に並べ、X の数は省く
+                      if (photo != null && oshiDots.isNotEmpty)
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (final c in oshiDots.take(3))
+                              Container(
+                                width: 5,
+                                height: 5,
+                                margin: const EdgeInsets.only(
+                                  left: 1,
+                                  bottom: 1,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: c,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                          ],
+                        )
+                      else
+                        for (final c in oshiDots)
+                          Container(
+                            width: 5,
+                            height: 5,
+                            margin: const EdgeInsets.only(left: 1),
+                            decoration: BoxDecoration(
+                              color: c,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                      if (holiday == null && (xCount > 0 || photo != null))
+                        const Spacer(),
+                      if (xCount > 0 && photo == null)
                         Padding(
                           padding: const EdgeInsets.only(right: 2),
                           child: Text(
@@ -971,6 +1106,16 @@ class DayCell extends StatelessWidget {
                               height: 1.1,
                               color: scheme.onSurfaceVariant,
                             ),
+                          ),
+                        ),
+                      if (photo != null && memories != null)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 2),
+                          child: MemoryThumb(
+                            memories: memories!,
+                            photo: photo!,
+                            size: 18,
+                            radius: 3,
                           ),
                         ),
                     ],

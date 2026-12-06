@@ -458,6 +458,102 @@ class AppLocalizationsJa extends AppLocalizations {
   String get oshiDisplayName => '表示名（なくても OK）';
 
   @override
+  String get oshiHandleHelp =>
+      'X で推しのページを開き、右下の「＋」（メッセージ）を押すと出るユーザー名をコピーして貼れます。プロフィールや投稿のリンクを貼っても OK。';
+
+  @override
+  String get oshiDotTitle => '投稿がある日に点を付ける';
+
+  @override
+  String oshiDotHelp(int max) {
+    return '★を付けた推しは、投稿がある日にカレンダーへ小さな点が付きます（$max 人まで）。毎朝、前の日の分が反映されます。';
+  }
+
+  @override
+  String get oshiDotPremiumOnly => '点を付けるのは有料版の機能です。';
+
+  @override
+  String oshiDotLimit(int max) {
+    return '★を付けられるのは $max 人までです。ほかの推しの★を外してから付けてください。';
+  }
+
+  @override
+  String get oshiDotChecking => '最近の投稿を調べています…';
+
+  @override
+  String get oshiDotLater => 'いまは調べられませんでした。明日の朝に反映されます。';
+
+  @override
+  String get oshiPostedThisDay => 'この日は投稿あり';
+
+  @override
+  String get premiumTitle => 'カレンさん 有料版';
+
+  @override
+  String get premiumSubtitle => '推しの点・AI 読み取りの回数アップ';
+
+  @override
+  String get premiumWhat => '有料版でできること';
+
+  @override
+  String get premiumFeatures =>
+      '・推しの投稿がある日に、カレンダーへ点を付ける（3人まで）\n・写真や文章から予定を読む AI：月200回（無料版は月5回）\n・「正確に読む」：月10回';
+
+  @override
+  String premiumIsActive(String date) {
+    return '有料版です（$date まで。自動で更新されます）';
+  }
+
+  @override
+  String get premiumTester => '有料版です（テスト用）';
+
+  @override
+  String get premiumFree => 'いまは無料版です';
+
+  @override
+  String premiumBuy(String price) {
+    return '月 $price で始める';
+  }
+
+  @override
+  String get premiumLoading => '読み込み中…';
+
+  @override
+  String get premiumRestore => '購入を復元';
+
+  @override
+  String get premiumManage => 'サブスクリプションの管理・解約';
+
+  @override
+  String get premiumTerms =>
+      'お支払いは Apple ID に請求されます。1か月ごとに自動で更新され、期間が終わる24時間前までに解約しないと、次の1か月分が請求されます。解約は iPhone の「設定」→ 自分の名前 →「サブスクリプション」からできます。';
+
+  @override
+  String get premiumTermsLink => '利用規約（EULA）';
+
+  @override
+  String get premiumPrivacyLink => 'プライバシーポリシー';
+
+  @override
+  String get premiumIosOnly =>
+      '有料版は、iPhone のカレンさんアプリから始められます。始めたあとは、同じアカウントでログインすれば、Web 版でも有料版の機能が使えます。';
+
+  @override
+  String get premiumThanks => 'ありがとうございます！有料版になりました。';
+
+  @override
+  String get premiumRestoreNone => '復元できる購入が見つかりませんでした。';
+
+  @override
+  String get premiumFailed => '購入できませんでした。もう一度お試しください。';
+
+  @override
+  String get premiumNotReady => 'いまは App Store につながりません';
+
+  @override
+  String get premiumAbout => '有料版について';
+
+  @override
   String get rangeSeparator => '〜';
 
   @override
@@ -628,7 +724,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get viewsHelp =>
-      '「バスケ＋空手」「空手＋家庭」のように、種類を組み合わせたカレンダーを作れます。カレンダーの画面で左右にスワイプすると切り替わります。この設定は自分だけのものです。';
+      '「学校＋習い事」「習い事＋家庭」のように、種類を組み合わせたカレンダーを作れます。カレンダーの画面で左右にスワイプすると切り替わります。この設定は自分だけのものです。';
 
   @override
   String get viewAllHelp => 'すべての種類';
@@ -646,7 +742,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get categoriesSection => '予定の種類';
 
   @override
-  String get categoriesHelp => '予定ごとに種類を選びます。バスケや空手など、自分で種類を追加できます。';
+  String get categoriesHelp => '予定ごとに種類を選びます。学校や習い事など、自分で種類を追加できます。';
 
   @override
   String get viewNeedsCategory => '種類を 1 つ以上選んでください。';
@@ -724,7 +820,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get bulkHint =>
-      '2026-11-01 09:00-12:00 | 練習 | 大谷小体育館 | メモ\n2026-11-14 終日 | 緑区大会 | 大谷小';
+      '2026-11-01 09:00-12:00 | 練習 | 市民体育館 | 水筒を持っていく\n2026-11-14 終日 | 運動会 | 小学校';
 
   @override
   String get bulkRead => '内容を確認する';
@@ -761,13 +857,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get aiTitle => '写真・PDF から読み取る（AI）';
 
   @override
-  String get aiHelp => '予定表やプリントを撮ると、AI が予定を読み取ります。登録する前に内容を確認できます。';
+  String get aiHelp =>
+      '予定表やプリントの写真を選び、読み取りたいところを書いて「読み取る」を押すと、AI が予定を読み取ります。登録する前に内容を確認できます。';
 
   @override
-  String get aiHintLabel => '読み取りのお願い（なくても大丈夫）';
+  String get aiStart => '読み取る';
 
   @override
-  String get aiHintExample => '例：男子の予定だけ／小西の欄だけ。早番は 7:55〜16:45';
+  String get aiHintLabel => 'どこを読み取る？（空欄なら全部）';
+
+  @override
+  String get aiHintExample =>
+      '例：2年1組の予定だけ\n例：自分の名前の行だけ（名前を書く）\n例：早番は 8:00〜17:00 で入れて';
 
   @override
   String get aiCamera => '写真を撮る';
@@ -927,4 +1028,35 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get tutorialInviteBody =>
       '「設定」の招待コードを\n家族に伝えると、\n同じカレンダーを一緒に使えます。\n\nこの説明は「設定」の\n「使い方を見る」から\nいつでも見られます。';
+
+  @override
+  String get memoriesTitle => '思い出カレンダー';
+
+  @override
+  String get memoriesSubtitle => '撮った写真を、その日のマスに小さく出します。写真は iPhone の外に出ません。';
+
+  @override
+  String memoriesOfDay(int count) {
+    return 'この日の写真（$count枚）';
+  }
+
+  @override
+  String get memoriesRecord => '思い出として予定に残す';
+
+  @override
+  String memoriesWentTo(String place) {
+    return '$placeに行った';
+  }
+
+  @override
+  String get memoriesDenied => '写真を見る許可がありません。iPhone の設定で「写真」を許可してください。';
+
+  @override
+  String get memoriesOpenSettings => '設定を開く';
+
+  @override
+  String get memoriesTurnOn => 'オンにする';
+
+  @override
+  String get memoriesNoPlace => '撮った場所は記録されていません';
 }

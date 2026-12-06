@@ -920,6 +920,174 @@ abstract class AppLocalizations {
   /// **'Display name (optional)'**
   String get oshiDisplayName;
 
+  /// No description provided for @oshiHandleHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Open their profile on X and copy the username, or paste a link to their profile or a post.'**
+  String get oshiHandleHelp;
+
+  /// No description provided for @oshiDotTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark days with posts'**
+  String get oshiDotTitle;
+
+  /// No description provided for @oshiDotHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Starred accounts get a small dot on days they posted (up to {max}). Updated every morning with the previous day.'**
+  String oshiDotHelp(int max);
+
+  /// No description provided for @oshiDotPremiumOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Dots are a premium feature.'**
+  String get oshiDotPremiumOnly;
+
+  /// No description provided for @oshiDotLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You can star up to {max} accounts. Unstar another one first.'**
+  String oshiDotLimit(int max);
+
+  /// No description provided for @oshiDotChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking recent posts…'**
+  String get oshiDotChecking;
+
+  /// No description provided for @oshiDotLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t check right now. It will update tomorrow morning.'**
+  String get oshiDotLater;
+
+  /// No description provided for @oshiPostedThisDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Posted on this day'**
+  String get oshiPostedThisDay;
+
+  /// No description provided for @premiumTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Karen-san Premium'**
+  String get premiumTitle;
+
+  /// No description provided for @premiumSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Oshi dots and more AI reads'**
+  String get premiumSubtitle;
+
+  /// No description provided for @premiumWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'What you get'**
+  String get premiumWhat;
+
+  /// No description provided for @premiumFeatures.
+  ///
+  /// In en, this message translates to:
+  /// **'• Dots on days your starred oshi posted (up to 3)\n• AI that reads events from photos and text: 200 per month (free: 5)\n• \"Read carefully\": 10 per month'**
+  String get premiumFeatures;
+
+  /// No description provided for @premiumIsActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium (until {date}, renews automatically)'**
+  String premiumIsActive(String date);
+
+  /// No description provided for @premiumTester.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium (tester)'**
+  String get premiumTester;
+
+  /// No description provided for @premiumFree.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re on the free plan'**
+  String get premiumFree;
+
+  /// No description provided for @premiumBuy.
+  ///
+  /// In en, this message translates to:
+  /// **'Start for {price} / month'**
+  String premiumBuy(String price);
+
+  /// No description provided for @premiumLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading…'**
+  String get premiumLoading;
+
+  /// No description provided for @premiumRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore purchases'**
+  String get premiumRestore;
+
+  /// No description provided for @premiumManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage or cancel subscription'**
+  String get premiumManage;
+
+  /// No description provided for @premiumTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment is charged to your Apple ID. The subscription renews monthly unless canceled at least 24 hours before the end of the current period. You can cancel in iPhone Settings → your name → Subscriptions.'**
+  String get premiumTerms;
+
+  /// No description provided for @premiumTermsLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of Use (EULA)'**
+  String get premiumTermsLink;
+
+  /// No description provided for @premiumPrivacyLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy Policy'**
+  String get premiumPrivacyLink;
+
+  /// No description provided for @premiumIosOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium can be started from the Karen-san iPhone app. After that, premium features also work on the web when you sign in with the same account.'**
+  String get premiumIosOnly;
+
+  /// No description provided for @premiumThanks.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you! You\'re now on Premium.'**
+  String get premiumThanks;
+
+  /// No description provided for @premiumRestoreNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No purchases to restore were found.'**
+  String get premiumRestoreNone;
+
+  /// No description provided for @premiumFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The purchase didn\'t go through. Please try again.'**
+  String get premiumFailed;
+
+  /// No description provided for @premiumNotReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach the App Store right now'**
+  String get premiumNotReady;
+
+  /// No description provided for @premiumAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About Premium'**
+  String get premiumAbout;
+
   /// No description provided for @rangeSeparator.
   ///
   /// In en, this message translates to:
@@ -1247,7 +1415,7 @@ abstract class AppLocalizations {
   /// No description provided for @viewsHelp.
   ///
   /// In en, this message translates to:
-  /// **'Make calendars that combine categories, like \"Basketball + Karate\" or \"Karate + Family\". Swipe left and right on the calendar to switch. These are your own settings.'**
+  /// **'Make calendars that combine categories, like \"School + Lessons\" or \"Lessons + Family\". Swipe left and right on the calendar to switch. These are your own settings.'**
   String get viewsHelp;
 
   /// No description provided for @viewAllHelp.
@@ -1283,7 +1451,7 @@ abstract class AppLocalizations {
   /// No description provided for @categoriesHelp.
   ///
   /// In en, this message translates to:
-  /// **'Choose a category for each event. Add your own, like Basketball or Karate.'**
+  /// **'Choose a category for each event. Add your own, like School or Lessons.'**
   String get categoriesHelp;
 
   /// No description provided for @viewNeedsCategory.
@@ -1481,19 +1649,25 @@ abstract class AppLocalizations {
   /// No description provided for @aiHelp.
   ///
   /// In en, this message translates to:
-  /// **'Take a photo of a schedule or school notice and AI will read the events. You can check them before adding.'**
+  /// **'Choose a photo of a schedule or notice, say which part you want, and tap Read. You can check the events before adding.'**
   String get aiHelp;
+
+  /// No description provided for @aiStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get aiStart;
 
   /// No description provided for @aiHintLabel.
   ///
   /// In en, this message translates to:
-  /// **'Instructions for the AI (optional)'**
+  /// **'Which part should be read? (blank = everything)'**
   String get aiHintLabel;
 
   /// No description provided for @aiHintExample.
   ///
   /// In en, this message translates to:
-  /// **'e.g. Only the boys\' team / only my row. Early shift is 7:55–16:45'**
+  /// **'e.g. Only Class 2-1\ne.g. Only the row with my name (write the name)\ne.g. Early shift is 8:00–17:00'**
   String get aiHintExample;
 
   /// No description provided for @aiCamera.
@@ -1765,6 +1939,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Share the invite code in \"Settings\" and your family can use the same calendar.\nYou can see this guide anytime from \"How to use\" in Settings.'**
   String get tutorialInviteBody;
+
+  /// No description provided for @memoriesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory calendar'**
+  String get memoriesTitle;
+
+  /// No description provided for @memoriesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows a small photo on each day you took pictures. Your photos never leave your iPhone.'**
+  String get memoriesSubtitle;
+
+  /// No description provided for @memoriesOfDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos from this day ({count})'**
+  String memoriesOfDay(int count);
+
+  /// No description provided for @memoriesRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as a memory'**
+  String get memoriesRecord;
+
+  /// No description provided for @memoriesWentTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Went to {place}'**
+  String memoriesWentTo(String place);
+
+  /// No description provided for @memoriesDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo access is off. Allow Photos for this app in iPhone Settings.'**
+  String get memoriesDenied;
+
+  /// No description provided for @memoriesOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings'**
+  String get memoriesOpenSettings;
+
+  /// No description provided for @memoriesTurnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get memoriesTurnOn;
+
+  /// No description provided for @memoriesNoPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'No location saved for these photos'**
+  String get memoriesNoPlace;
 }
 
 class _AppLocalizationsDelegate

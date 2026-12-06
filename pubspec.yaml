@@ -49,6 +49,9 @@ dependencies:
   local_auth: ^3.0.2
   shared_preferences: ^2.5.6
   image_picker: ^1.2.4
+  in_app_purchase: ^3.3.1
+  photo_manager: ^3.12.0
+  geocoding: ^5.0.1
 
 dev_dependencies:
   flutter_test:

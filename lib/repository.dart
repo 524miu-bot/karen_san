@@ -412,7 +412,23 @@ class Repository {
 
   Future<void> setOshi(String uid, List<Oshi> list) => _userDoc(uid).set({
     'oshi': [for (final o in list) o.toMap()],
+    // サーバーが毎朝★の推しを集めるときの目印
+    'oshiDotOn': list.any((o) => o.dot),
   }, SetOptions(merge: true));
+
+  /// 推しが投稿した日（日本時間の YYYY-MM-DD）。サーバーが毎朝記録する。
+  Stream<Set<String>> watchOshiPostDays(String handle) => _db
+      .collection('oshiPosts')
+      .doc(handle.toLowerCase())
+      .snapshots()
+      .map((s) {
+        final days = s.data()?['days'];
+        if (days is! Map) return <String>{};
+        return {
+          for (final e in days.entries)
+            if (e.value is num && (e.value as num) > 0) e.key as String,
+        };
+      });
 
   // ---- 予定の種類（カテゴリ）と、表示カレンダー（種類の組み合わせ） ----
   // 共有の種類：families/{id}.categories、自分だけの種類と表示カレンダー：users/{uid}

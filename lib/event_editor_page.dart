@@ -19,6 +19,10 @@ class EventEditorPage extends StatefulWidget {
     this.event,
     this.initialCategoryId = Category.familyId,
     this.initialKind = CalendarKind.family,
+    this.initialTitle = '',
+    this.initialLocation = '',
+    this.initialStart,
+    this.initialEnd,
   });
 
   final Family family;
@@ -29,16 +33,22 @@ class EventEditorPage extends StatefulWidget {
   final String initialCategoryId;
   final CalendarKind initialKind;
 
+  /// 新しい予定のときに最初に入れておく名前・場所・時間（思い出の写真から作るときなど）。
+  final String initialTitle;
+  final String initialLocation;
+  final DateTime? initialStart;
+  final DateTime? initialEnd;
+
   @override
   State<EventEditorPage> createState() => _EventEditorPageState();
 }
 
 class _EventEditorPageState extends State<EventEditorPage> {
   late final _titleController = TextEditingController(
-    text: widget.event?.title ?? '',
+    text: widget.event?.title ?? widget.initialTitle,
   );
   late final _locationController = TextEditingController(
-    text: widget.event?.location ?? '',
+    text: widget.event?.location ?? widget.initialLocation,
   );
   late final _noteController = TextEditingController(
     text: widget.event?.note ?? '',
@@ -78,8 +88,11 @@ class _EventEditorPageState extends State<EventEditorPage> {
     } else {
       final d = widget.initialDay;
       _allDay = false;
-      _start = DateTime(d.year, d.month, d.day, 10);
-      _end = _start.add(const Duration(hours: 1));
+      _start = widget.initialStart ?? DateTime(d.year, d.month, d.day, 10);
+      final end = widget.initialEnd;
+      _end = end != null && end.isAfter(_start)
+          ? end
+          : _start.add(const Duration(hours: 1));
     }
   }
 

@@ -1,6 +1,9 @@
 /// X で投稿を見たい人（推しなど）。本人だけの設定。
 class Oshi {
-  Oshi({required this.handle, this.name = ''});
+  Oshi({required this.handle, this.name = '', this.dot = false});
+
+  /// ★の推しは 3 人まで（有料版）。
+  static const maxDots = 3;
 
   /// @ を除いたユーザー名。
   final String handle;
@@ -8,14 +11,25 @@ class Oshi {
   /// 表示名（空ならユーザー名を出す）。
   final String name;
 
+  /// 投稿がある日にカレンダーへ点を付けるか（有料版）。
+  final bool dot;
+
+  Oshi copyWith({bool? dot}) =>
+      Oshi(handle: handle, name: name, dot: dot ?? this.dot);
+
   String get label => name.isEmpty ? '@$handle' : '$name（@$handle）';
 
   factory Oshi.fromMap(Map<String, dynamic> m) => Oshi(
     handle: m['handle'] as String? ?? '',
     name: m['name'] as String? ?? '',
+    dot: m['dot'] == true,
   );
 
-  Map<String, dynamic> toMap() => {'handle': handle, 'name': name};
+  Map<String, dynamic> toMap() => {
+    'handle': handle,
+    'name': name,
+    if (dot) 'dot': true,
+  };
 
   /// 入力（@名前、x.com/名前 の URL など）からユーザー名を取り出す。正しくなければ null。
   static String? parseHandle(String input) {
