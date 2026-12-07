@@ -1100,4 +1100,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get memoriesNoPlace => 'No location saved for these photos';
+
+  @override
+  String get memoriesShowPhotos => 'Show photos';
+
+  @override
+  String get memoriesShowEvents => 'Show events';
+
+  @override
+  String get memoriesPhotoModeOn => 'Showing photos. Pinch in to go back.';
 }

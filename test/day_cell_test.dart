@@ -150,6 +150,75 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('拡大中は祝日名を消し、日付の赤は残す', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ja'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Center(
+          child: SizedBox(
+            width: 56,
+            height: 80,
+            child: DayCell(
+              day: DateTime(2026, 11, 23),
+              events: _events(2, on: DateTime(2026, 11, 23)),
+              holiday: '勤労感謝の日',
+              showHolidayName: false,
+              family: _family,
+              isToday: false,
+              isSelected: false,
+              isOutside: false,
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('勤労感謝の日'), findsNothing);
+    expect(find.text('予定0'), findsOneWidget);
+    final number = tester.widget<Text>(find.text('23'));
+    expect(number.style!.color, isNot(Colors.black));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('写真の表示では、写真をマスいっぱいに出し、日付と予定の数を重ねる', (tester) async {
+    final m = Memories(supported: false);
+    final p = MemoryPhoto(id: 'a', taken: DateTime(2026, 11, 23, 10));
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ja'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Center(
+          child: SizedBox(
+            width: 56,
+            height: 80,
+            child: DayCell(
+              day: DateTime(2026, 11, 23),
+              events: _events(2, on: DateTime(2026, 11, 23)),
+              holiday: '勤労感謝の日',
+              photo: p,
+              memories: m,
+              photoMode: true,
+              family: _family,
+              isToday: false,
+              isSelected: true,
+              isOutside: false,
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(
+      tester.getSize(find.byType(MemoryThumb)),
+      const Size(55.5, 79.5),
+    ); // 線の分だけ小さい
+    expect(find.text('23'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget); // 予定の数
+    expect(find.text('予定0'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   test('メンバーごとに違う色、みんなの予定は共通の色', () {
     expect(_family.colorOf('mom'), isNot(_family.colorOf('kid')));
     expect(_family.colorOf(CalendarEvent.everyone), everyoneColor);

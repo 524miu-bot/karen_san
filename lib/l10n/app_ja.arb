@@ -315,5 +315,8 @@
   "memoriesDenied": "写真を見る許可がありません。iPhone の設定で「写真」を許可してください。",
   "memoriesOpenSettings": "設定を開く",
   "memoriesTurnOn": "オンにする",
-  "memoriesNoPlace": "撮った場所は記録されていません"
+  "memoriesNoPlace": "撮った場所は記録されていません",
+  "memoriesShowPhotos": "写真で見る",
+  "memoriesShowEvents": "予定で見る",
+  "memoriesPhotoModeOn": "写真で見ています。指でつまむと元に戻ります。"
 }

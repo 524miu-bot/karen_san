@@ -1059,4 +1059,13 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get memoriesNoPlace => '撮った場所は記録されていません';
+
+  @override
+  String get memoriesShowPhotos => '写真で見る';
+
+  @override
+  String get memoriesShowEvents => '予定で見る';
+
+  @override
+  String get memoriesPhotoModeOn => '写真で見ています。指でつまむと元に戻ります。';
 }

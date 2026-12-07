@@ -1993,6 +1993,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No location saved for these photos'**
   String get memoriesNoPlace;
+
+  /// No description provided for @memoriesShowPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Show photos'**
+  String get memoriesShowPhotos;
+
+  /// No description provided for @memoriesShowEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'Show events'**
+  String get memoriesShowEvents;
+
+  /// No description provided for @memoriesPhotoModeOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing photos. Pinch in to go back.'**
+  String get memoriesPhotoModeOn;
 }
 
 class _AppLocalizationsDelegate

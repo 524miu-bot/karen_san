@@ -283,7 +283,9 @@ class MemoryThumb extends StatelessWidget {
 
   final Memories memories;
   final MemoryPhoto photo;
-  final double size;
+
+  /// 一辺の大きさ。null なら入れ物いっぱいに広げる（そのときは [pixels] が要る）。
+  final double? size;
   final double radius;
 
   /// 読み込む画像の大きさ（省略時は画面の大きさに合わせる）。
@@ -291,7 +293,9 @@ class MemoryThumb extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final px = pixels ?? (size * MediaQuery.devicePixelRatioOf(context)).ceil();
+    final px =
+        pixels ??
+        ((size ?? 64) * MediaQuery.devicePixelRatioOf(context)).ceil();
     final placeholder = Theme.of(context).colorScheme.surfaceContainerHighest;
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),

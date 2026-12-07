@@ -15,6 +15,7 @@ import 'streams.dart';
 import 'l10n.dart';
 import 'maps.dart';
 import 'memories.dart';
+import 'pinch_detector.dart';
 import 'models.dart';
 import 'oshi.dart';
 import 'oshi_page.dart' show oshiDotColorMap;
@@ -159,6 +160,49 @@ class _CalendarPageState extends State<CalendarPage> {
   );
   Map<String, List<XPost>> _xPosts = const {};
   bool _showX = true;
+
+  /// 写真の表示（ピンチアウトで入り、ピンチインで戻る）。思い出カレンダーがオンのときだけ。
+  bool _photoModeOn = false;
+  bool get _photoMode => _photoModeOn && _memories.enabled;
+
+  /// ピンチアウトの途中の拡大（1〜[_maxZoom]）。マスが大きくなり、隠れていた予定の文字が出る。
+  /// 指を離すと元に戻る。[_maxZoom] を超えたら写真の表示に切り替わる。
+  static const _maxZoom = 1.35;
+  double _zoom = 1;
+  Offset _zoomFocal = const Offset(0.5, 0.5);
+
+  /// 2 本の指で触っている間は、スワイプでページが動かないようにする。
+  bool _pinching = false;
+
+  void _onZoom(double ratio, Offset focal) {
+    final zoom = _photoMode ? 1.0 : ratio.clamp(1.0, _maxZoom);
+    if (_pinching && zoom == _zoom && focal == _zoomFocal) return;
+    setState(() {
+      _pinching = true;
+      _zoom = zoom;
+      _zoomFocal = focal;
+    });
+  }
+
+  void _onZoomEnd() => setState(() {
+    _pinching = false;
+    _zoom = 1;
+  });
+
+  void _setPhotoMode(bool on, {bool byPinch = false}) {
+    if (on == _photoMode || (on && !_memories.enabled)) return;
+    setState(() => _photoModeOn = on);
+    if (byPinch && on) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(context.l10n.memoriesPhotoModeOn),
+            duration: const Duration(seconds: 2),
+          ),
+        );
+    }
+  }
 
   /// 推し（本人だけの設定）。日付を押したときに X 検索のボタンを出す。
   late final StreamSubscription<List<Oshi>> _oshiSub = Repository.instance
@@ -608,6 +652,16 @@ class _CalendarPageState extends State<CalendarPage> {
                 ),
               ),
             ),
+          if (_memories.enabled)
+            IconButton(
+              tooltip: _photoMode
+                  ? context.l10n.memoriesShowEvents
+                  : context.l10n.memoriesShowPhotos,
+              isSelected: _photoMode,
+              onPressed: () => _setPhotoMode(!_photoMode),
+              icon: const Icon(Icons.photo_library_outlined),
+              selectedIcon: const Icon(Icons.photo_library),
+            ),
           if (_xPosts.isNotEmpty)
             IconButton(
               tooltip: _showX
@@ -707,19 +761,29 @@ class _CalendarPageState extends State<CalendarPage> {
                     ),
                   // 左右：表示カレンダーの切り替え ／ 上下：月の移動
                   Expanded(
-                    child: PageView.builder(
-                      controller: _viewPager,
-                      itemCount: views.length,
-                      onPageChanged: (i) => setState(() => _viewIndex = i),
-                      itemBuilder: (context, i) => MonthPager(
-                        key: ValueKey(views[i].id),
-                        initialPage:
-                            monthPagerCenter +
-                            monthOffset(_thisMonth, _focusedDay),
-                        thisMonth: _thisMonth,
-                        onMonthChanged: _onPageChanged,
-                        buildMonth: (month) =>
-                            _buildMonth(family, month, views[i]),
+                    child: PinchDetector(
+                      onPinch: (p) =>
+                          _setPhotoMode(p == Pinch.open, byPinch: true),
+                      onZoom: _onZoom,
+                      onZoomEnd: _onZoomEnd,
+                      child: PageView.builder(
+                        controller: _viewPager,
+                        physics: _pinching
+                            ? const NeverScrollableScrollPhysics()
+                            : null,
+                        itemCount: views.length,
+                        onPageChanged: (i) => setState(() => _viewIndex = i),
+                        itemBuilder: (context, i) => MonthPager(
+                          key: ValueKey(views[i].id),
+                          initialPage:
+                              monthPagerCenter +
+                              monthOffset(_thisMonth, _focusedDay),
+                          thisMonth: _thisMonth,
+                          onMonthChanged: _onPageChanged,
+                          scrollable: !_pinching,
+                          buildMonth: (month) =>
+                              _buildMonth(family, month, views[i]),
+                        ),
                       ),
                     ),
                   ),
@@ -740,6 +804,31 @@ class _CalendarPageState extends State<CalendarPage> {
     List<CalendarEvent> eventsOn(DateTime d) =>
         _events.where((e) => view.shows(e) && e.occursOn(d)).toList()
           ..sort(_compareEvents);
+    final zoomed = _zoom > 1;
+    // 拡大中は、指の真ん中を中心にマスを大きく並べ直す（文字が大きくなるのではなく、
+    // マスが広がって入りきらなかった予定が出てくる）。
+    return LayoutBuilder(
+      builder: (context, box) => ClipRect(
+        child: OverflowBox(
+          alignment: Alignment(_zoomFocal.dx * 2 - 1, _zoomFocal.dy * 2 - 1),
+          minWidth: box.maxWidth * _zoom,
+          maxWidth: box.maxWidth * _zoom,
+          minHeight: box.maxHeight * _zoom,
+          maxHeight: box.maxHeight * _zoom,
+          child: _monthGrid(family, month, days, today, eventsOn, zoomed),
+        ),
+      ),
+    );
+  }
+
+  Widget _monthGrid(
+    Family family,
+    DateTime month,
+    List<DateTime> days,
+    DateTime today,
+    List<CalendarEvent> Function(DateTime) eventsOn,
+    bool zoomed,
+  ) {
     return Column(
       children: [
         Row(
@@ -784,12 +873,15 @@ class _CalendarPageState extends State<CalendarPage> {
                               day: d,
                               events: eventsOn(d),
                               holiday: localizedHolidayName(context, d),
+                              // 拡大中は祝日名を消して、予定の文字に場所をゆずる
+                              showHolidayName: !zoomed,
                               xCount: _showX
                                   ? _xPosts[dayKey(d)]?.length ?? 0
                                   : 0,
                               oshiDots: _oshiDotsOn(d),
                               photo: _memories.photosOn(d).firstOrNull,
                               memories: _memories,
+                              photoMode: _photoMode,
                               family: family,
                               isToday: isSameDay(d, today),
                               isSelected: isSameDay(d, _selectedDay),
@@ -873,8 +965,11 @@ class MonthPager extends StatefulWidget {
     required this.thisMonth,
     required this.onMonthChanged,
     required this.buildMonth,
+    this.scrollable = true,
   });
 
+  /// false のあいだは上下のスワイプで月を動かさない（ピンチの最中）。
+  final bool scrollable;
   final int initialPage;
   final DateTime thisMonth;
   final ValueChanged<DateTime> onMonthChanged;
@@ -935,6 +1030,9 @@ class MonthPagerState extends State<MonthPager> {
           child: PageView.builder(
             controller: _controller,
             scrollDirection: Axis.vertical,
+            physics: widget.scrollable
+                ? null
+                : const NeverScrollableScrollPhysics(),
             itemCount: monthPagerCenter * 2,
             onPageChanged: (p) {
               setState(() => _page = p);
@@ -963,11 +1061,19 @@ class DayCell extends StatelessWidget {
     this.oshiDots = const [],
     this.photo,
     this.memories,
+    this.photoMode = false,
+    this.showHolidayName = true,
   });
+
+  /// 祝日名を日付の横に出すか（日付の赤い色は、出さなくても残す）。
+  final bool showHolidayName;
 
   /// 思い出カレンダー：その日の最初の写真（右上に小さく出す）。
   final MemoryPhoto? photo;
   final Memories? memories;
+
+  /// 写真の表示（ピンチアウト）：写真のある日はマスいっぱいに写真を出す。
+  final bool photoMode;
 
   /// その日に投稿した★の推しの色（小さな点で出す）。
   final List<Color> oshiDots;
@@ -995,6 +1101,9 @@ class DayCell extends StatelessWidget {
     final numberColor = holiday != null
         ? _sundayColor
         : _weekdayColor(day) ?? scheme.onSurface;
+    if (photoMode && photo != null && memories != null) {
+      return _buildPhoto(context, scheme);
+    }
     return Opacity(
       opacity: isOutside ? 0.45 : 1,
       child: Container(
@@ -1047,7 +1156,7 @@ class DayCell extends StatelessWidget {
                           ),
                         ),
                       ),
-                      if (holiday != null)
+                      if (holiday != null && showHolidayName)
                         Expanded(
                           child: Text(
                             holiday!,
@@ -1092,7 +1201,8 @@ class DayCell extends StatelessWidget {
                               shape: BoxShape.circle,
                             ),
                           ),
-                      if (holiday == null && (xCount > 0 || photo != null))
+                      if ((holiday == null || !showHolidayName) &&
+                          (xCount > 0 || photo != null))
                         const Spacer(),
                       if (xCount > 0 && photo == null)
                         Padding(
@@ -1142,6 +1252,98 @@ class DayCell extends StatelessWidget {
               ],
             );
           },
+        ),
+      ),
+    );
+  }
+}
+
+extension on DayCell {
+  /// 写真の表示：写真をマスいっぱいに出し、日付と予定の数を写真の上に白で重ねる。
+  Widget _buildPhoto(BuildContext context, ColorScheme scheme) {
+    const shadow = [Shadow(blurRadius: 3, color: Colors.black87)];
+    final px = (160 * MediaQuery.devicePixelRatioOf(context)).ceil();
+    return Opacity(
+      opacity: isOutside ? 0.45 : 1,
+      child: Container(
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(color: scheme.outlineVariant, width: 0.5),
+            left: BorderSide(color: scheme.outlineVariant, width: 0.5),
+          ),
+        ),
+        foregroundDecoration: isSelected
+            ? BoxDecoration(border: Border.all(color: scheme.primary, width: 2))
+            : null,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            MemoryThumb(
+              memories: memories!,
+              photo: photo!,
+              size: null,
+              radius: 0,
+              pixels: px,
+            ),
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.center,
+                  colors: [Color(0x80000000), Color(0x00000000)],
+                ),
+              ),
+            ),
+            Positioned(
+              left: 1,
+              top: 1,
+              child: Container(
+                width: 20,
+                height: 20,
+                alignment: Alignment.center,
+                decoration: isToday
+                    ? BoxDecoration(
+                        color: scheme.primary,
+                        shape: BoxShape.circle,
+                      )
+                    : null,
+                child: Text(
+                  '${day.day}',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: isToday ? scheme.onPrimary : Colors.white,
+                    shadows: isToday ? null : shadow,
+                  ),
+                ),
+              ),
+            ),
+            if (events.isNotEmpty)
+              Positioned(
+                right: 2,
+                bottom: 2,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  decoration: BoxDecoration(
+                    color: eventColor(
+                      family,
+                      events.first,
+                      CategoryScope.of(context),
+                    ),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    '${events.length}',
+                    style: const TextStyle(
+                      fontSize: 10,
+                      height: 1.4,
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );

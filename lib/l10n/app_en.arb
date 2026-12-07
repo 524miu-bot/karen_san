@@ -579,5 +579,8 @@
   "memoriesDenied": "Photo access is off. Allow Photos for this app in iPhone Settings.",
   "memoriesOpenSettings": "Open Settings",
   "memoriesTurnOn": "Turn on",
-  "memoriesNoPlace": "No location saved for these photos"
+  "memoriesNoPlace": "No location saved for these photos",
+  "memoriesShowPhotos": "Show photos",
+  "memoriesShowEvents": "Show events",
+  "memoriesPhotoModeOn": "Showing photos. Pinch in to go back."
 }
